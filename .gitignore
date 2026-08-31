@@ -1,0 +1,34 @@
+# --- Copyrighted game data: NEVER commit these ---
+# Everything below is either extracted directly from your own legally-owned copy of
+# base.scs, or derived/rendered from it (a texture, a screenshot-like overlay, a full
+# rebuilt archive). All of it is SCS Software's copyrighted content, not ours to
+# redistribute. See README.md "Getting started" for how to regenerate all of it locally
+# in a couple of minutes from your own game install.
+/extracted/
+/backups/
+/dist/
+/research/mission_schema.json
+/research/mission_schema.md
+/research/stop_coordinates.json
+/research/mbd_probe_report.md
+/research/assets/
+/tools/assets/*.png
+
+# --- Your personal mission work-in-progress ---
+# Not shared by default -- these are individual missions you've authored/edited, kept
+# local unless you specifically want to showcase one. Delete these lines (or copy
+# specific files out from under them) if you want to commit an example mission.
+/staging/def/
+/staging/script/
+
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
