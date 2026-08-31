@@ -1,5 +1,9 @@
 # Bus Driver Modding Toolkit
 
+SCS Software's 2007 bus simulation game "Bus Driver" was made primarily as a tech demo for future developments that would bring us their record breaking "Euro Truck Simulator 2" game. It's always been a game with so much potential that was unfortunately limited due to the nature of it's small & tight spec. After replaying the game for the 1,000th time, I wanted to make modifications to the game and thought it would be a great opportunity to flex the capability of Anthropic's Claude Code. Between my deep domain knowledge of the game and with some basic goals to begin with, assisted heavily by Claude I have the basics of a mission editing GUI system made using Python and tkInter along with a mirage of lower level scripts that allow us to unlock the secrets of the game.
+
+I would love others to contribute to this project and expand the tools so that we can turn Bus Driver into a true sandbox and unlock capabilities that the developers could never have believed possible.
+
 Community modding tools for **Bus Driver** (SCS Software, 2007) — a form-based GUI
 mission editor plus the archive/format tooling behind it, built by reverse-engineering
 the game's file formats (no official SDK exists for this game).
