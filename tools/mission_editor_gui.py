@@ -80,6 +80,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import pack_patch
 import build_full_base
 import siifmt
+from asset_catalog import AssetIndex
+from asset_preview_widget import AssetPreviewLabel, set_app_icon
 
 ROOT = Path(__file__).parent.parent
 EXTRACTED = ROOT / "extracted"
@@ -377,6 +379,8 @@ class App:
         self.schema = load_schema()
         self.coords = load_coords()
         self.map_calibration = load_map_calibration()
+        self.asset_index = AssetIndex()
+        set_app_icon(root, self.asset_index)
         self.node_choices = [str(n) for n in self.schema["known_node_indices"]]
         self.stops: list[StopRow] = []
 
@@ -415,11 +419,31 @@ class App:
         self.icon_weather_var = tk.StringVar(value=pick(icons.get("weather"), "w_clear"))
         self.icon_location_var = tk.StringVar(value=pick(icons.get("location"), "e_town"))
 
-        def row(label, widget):
+        def row(label, widget, preview: tuple[tk.StringVar, callable] | None = None):
+            """Builds one form row. If `preview` is given as (variable, lookup_fn),
+            attaches a live thumbnail that re-resolves via lookup_fn(variable.get())
+            whenever the variable changes -- covers both the user picking a different
+            value AND a value being set programmatically (e.g. by Load existing),
+            since trace_add fires on any .set(), not just GUI interaction. One code
+            path for every "dropdown with a picture" row, instead of each one wiring
+            its own preview update logic. Returns the thumbnail widget (or None), so
+            callers that want to inspect/reuse it (tests included) can."""
             r = ttk.Frame(top)
             r.pack(fill="x", pady=1)
             ttk.Label(r, text=label, width=16).pack(side="left")
             widget(r).pack(side="left", fill="x", expand=True)
+            if preview is None:
+                return None
+            var, lookup_fn = preview
+            thumb = AssetPreviewLabel(r, size=(36, 36))
+            thumb.pack(side="left", padx=(6, 0))
+
+            def update_thumb(*_args, v=var, fn=lookup_fn, t=thumb):
+                t.set_asset(fn(v.get()))
+
+            var.trace_add("write", update_thumb)
+            update_thumb()
+            return thumb
 
         def dropdown(var, values):
             return lambda r: ttk.Combobox(r, textvariable=var, values=values,
@@ -435,6 +459,12 @@ class App:
         self.load_combo.pack(side="left", fill="x", expand=True)
         ttk.Button(load_row, text="Load", command=self.load_selected).pack(side="left", padx=4)
         ttk.Button(load_row, text="New (clear form)", command=self.new_mission).pack(side="left")
+        # Vanilla missions all have a real in-game preview thumbnail
+        # (material/ui/mission/<id>.dds); a mission you've authored yourself won't have
+        # one until/unless the game itself renders one, so this just stays blank for
+        # those -- set_asset(None) already handles that gracefully.
+        self.mission_thumb = AssetPreviewLabel(load_row, size=(64, 64))
+        self.mission_thumb.pack(side="left", padx=(6, 0))
 
         row("Mission ID", lambda r: ttk.Entry(r, textvariable=self.id_var))
         row("Title", lambda r: ttk.Entry(r, textvariable=self.title_var))
@@ -443,11 +473,17 @@ class App:
         row("Career slot (tier,rank)",
             dropdown(self.slot_var, self.schema["free_grid_slots"] or ["0,0"]))
         row("Controller type", dropdown(self.controller_var, self.schema["controller_types"]))
-        row("Vehicle", dropdown(self.vehicle_var, self.schema["vehicle_ids"]))
-        row("Time-of-day icon", dropdown(self.icon_time_var, icons.get("time_of_day", [])))
-        row("AM/PM icon", dropdown(self.icon_ampm_var, icons.get("am_pm", [])))
-        row("Weather icon", dropdown(self.icon_weather_var, icons.get("weather", [])))
-        row("Location icon", dropdown(self.icon_location_var, icons.get("location", [])))
+        self.vehicle_thumb = row(
+            "Vehicle", dropdown(self.vehicle_var, self.schema["vehicle_ids"]),
+            preview=(self.vehicle_var, self.asset_index.vehicle_icon))
+        row("Time-of-day icon", dropdown(self.icon_time_var, icons.get("time_of_day", [])),
+            preview=(self.icon_time_var, self.asset_index.icon))
+        row("AM/PM icon", dropdown(self.icon_ampm_var, icons.get("am_pm", [])),
+            preview=(self.icon_ampm_var, self.asset_index.icon))
+        row("Weather icon", dropdown(self.icon_weather_var, icons.get("weather", [])),
+            preview=(self.icon_weather_var, self.asset_index.icon))
+        row("Location icon", dropdown(self.icon_location_var, icons.get("location", [])),
+            preview=(self.icon_location_var, self.asset_index.icon))
         row("Time limit (s)",
             lambda r: ttk.Spinbox(r, textvariable=self.time_limit_var, from_=30, to=3600))
         row("Bonus time (s)",
@@ -543,6 +579,7 @@ class App:
         self.clear_stops()
         for _ in range(3):
             self.add_stop()
+        self.mission_thumb.set_asset(None)
         self._log("Cleared form for a new mission.")
 
     def load_selected(self):
@@ -565,6 +602,7 @@ class App:
         doc = siifmt.parse(route_path.read_text(encoding="utf-8", errors="replace"))
         unit = doc.units[0]
 
+        self.mission_thumb.set_asset(self.asset_index.mission_thumbnail(mission_id))
         self.id_var.set(mission_id)
         title, brief = find_local_strings(mission_id)
         self.title_var.set(title)

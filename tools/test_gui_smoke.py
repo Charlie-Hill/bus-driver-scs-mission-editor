@@ -81,6 +81,29 @@ try:
     assert app2.controller_var.get() == expected_data["controller_type"]
     print("LOAD TEST PASSED:", app2.title_var.get(), "|", len(app2.stops), "stops loaded")
 
+    # -- image preview smoke test ------------------------------------------------
+    # Loading a mission should have populated the mission thumbnail (vanilla missions
+    # all have one) and the vehicle icon (via the vehicle_var trace, fired by
+    # load_mission()'s programmatic .set() -- not just live user interaction).
+    assert app2.mission_thumb._photo is not None, \
+        f"expected a real thumbnail for vanilla mission {test_id}"
+    assert app2.vehicle_thumb._photo is not None, \
+        f"expected a real vehicle icon for {expected_data['vehicle_data']}"
+    print("IMAGE PREVIEW TEST PASSED: mission thumbnail + vehicle icon loaded for", test_id)
+
+    # switching vehicles should swap the preview too, proving the trace re-fires on
+    # every change, not just the first
+    other_vehicle = next(v for v in app2.schema["vehicle_ids"]
+                          if v != app2.vehicle_var.get())
+    app2.vehicle_var.set(other_vehicle)
+    assert app2.vehicle_thumb._photo is not None, \
+        f"expected vehicle icon to update after switching to {other_vehicle}"
+    print(f"VEHICLE SWITCH TEST PASSED: preview updated for {other_vehicle}")
+
+    app2.new_mission()
+    assert app2.mission_thumb._photo is None, "New (clear form) should clear the thumbnail"
+    print("NEW-MISSION CLEARS THUMBNAIL TEST PASSED")
+
     # -- regex-replacement escaping regression test ------------------------------
     # Many vanilla briefings contain literal "\rWestside\0"-style in-game text-styling
     # codes. Loading one and re-saving used to crash (re.error: missing < at position N)

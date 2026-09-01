@@ -88,12 +88,21 @@ strings for controller-type names beyond the two seen in data) would meaningfull
 expand what kind of missions the editor can create, not just parameter variations on
 the existing bus-route format.
 
-### 10. Asset browser / swapper
-A tab to browse `vehicle/`, `model/`, `automat/` (materials) and preview/swap what
-vehicle model a given `vehicle.*` id actually renders as, without touching numeric
-stats. Bigger lift — needs a `.pmd`/`.pmg` (model format) viewer or at minimum a way to
-preview the associated textures, and there's no existing parser for those formats yet
-(only `.sii`/`.def` text formats are handled today).
+### 10. Asset browser / swapper — partially done
+`extract_assets.py` + `asset_browser_gui.py` now cover the "browse/search/preview every
+image and cataloged model" half of this. The mission editor also shows real game icons
+(vehicle, weather/time/location) and mission thumbnails live via `asset_catalog.py` +
+`asset_preview_widget.py`. Still open: an actual "swap what model a vehicle id renders
+as" editor needs a `.pmd`/`.pmg` (model format) viewer/decoder, which doesn't exist yet
+(see item 7). A few more naming-convention lookups worth adding to `asset_catalog.py`
+once there's a use for them: `vehicle/driveable/<name>/<name>.dds` (confirmed exact —
+the actual vehicle livery texture, distinct from its `busico_*` menu icon).
+`model/skybox/sky_*.dds` also exists (one per weather/time condition, e.g. `sky_rain`,
+`sky_fog`, `sky_dawn`, `sky_sunset`) and could pair with the weather/time icon previews
+for a fuller "what will this look like" picture without needing terrain rendering at
+all — but unlike the other three conventions, the skybox filenames don't map 1:1 onto
+this project's icon codes (`w_clear`/`min_08`/etc.), so that mapping would need to be
+worked out by hand rather than assumed.
 
 ### 11. One-click mod packaging/sharing
 A "export this mission as a shareable package" feature — bundle a mission's
